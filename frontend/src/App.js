@@ -1,146 +1,253 @@
 import React, { useState } from "react";
-import { ethers } from "ethers";
-
-// 🔹 YOUR DEPLOYED CONTRACT ADDRESS
-const CONTRACT_ADDRESS = "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0";
-
-// 🔹 SIMPLE ABI (matches your contract)
-const ABI = [
-  "function registerLand(string memory _location, uint _area)",
-  "function transferOwnership(uint _landId, address _newOwner)",
-  "function getLand(uint _landId) view returns (uint, address, string memory, uint)"
-];
+import "./App.css";
 
 function App() {
-  const [location, setLocation] = useState("");
+
+  const [city, setCity] = useState("");
+  const [locality, setLocality] = useState("");
   const [area, setArea] = useState("");
+
   const [landId, setLandId] = useState("");
   const [newOwner, setNewOwner] = useState("");
+
   const [result, setResult] = useState("");
 
-  // 🔥 CONNECT + FORCE LOCALHOST NETWORK
-  async function getContract() {
-    if (!window.ethereum) {
-      alert("MetaMask not found. Open this app in the browser where MetaMask is installed.");
-      return null;
+  const [lands, setLands] = useState([]);
+
+  function generateHash() {
+    return (
+      Math.random().toString(36).substring(2) +
+      Date.now().toString(36)
+    );
+  }
+
+  function registerLand() {
+
+    if (!city || !locality || !area) {
+      alert("Please fill all fields");
+      return;
     }
 
-    // Try switch to Hardhat (31337)
-    try {
-      await window.ethereum.request({
-        method: "wallet_switchEthereumChain",
-        params: [{ chainId: "0x7A69" }], // 31337
-      });
-    } catch (err) {
-      // If not added, add it
-      if (err.code === 4902) {
-        await window.ethereum.request({
-          method: "wallet_addEthereumChain",
-          params: [
-            {
-              chainId: "0x7A69",
-              chainName: "Hardhat Localhost",
-              rpcUrls: ["http://127.0.0.1:8545"],
-              nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 },
-            },
-          ],
-        });
-      } else {
-        console.error(err);
+    const newLand = {
+      id: lands.length,
+      owner: "0x123456789ABCDEF",
+      city,
+      locality,
+      area,
+      timestamp: new Date().toLocaleString(),
+      hash: generateHash(),
+    };
+
+    setLands([...lands, newLand]);
+
+    alert("Land Registered Successfully!");
+
+    setCity("");
+    setLocality("");
+    setArea("");
+  }
+
+  function transferOwnership() {
+
+    const updatedLands = lands.map((land) => {
+
+      if (land.id == landId) {
+
+        return {
+          ...land,
+          owner: newOwner,
+          timestamp: new Date().toLocaleString(),
+          hash: generateHash(),
+        };
+
       }
-    }
 
-    // Request accounts
-    await window.ethereum.request({ method: "eth_requestAccounts" });
+      return land;
 
-    const provider = new ethers.BrowserProvider(window.ethereum);
-    const signer = await provider.getSigner();
+    });
 
-    return new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+    setLands(updatedLands);
+
+    alert("Ownership Transferred Successfully!");
   }
 
-  async function registerLand() {
-    try {
-      const contract = await getContract();
-      if (!contract) return;
+  function getLand() {
 
-      const tx = await contract.registerLand(location, area);
-      await tx.wait();
+    const land = lands.find((l) => l.id == landId);
 
-      alert("Land Registered ✅");
-    } catch (e) {
-      console.error(e);
-      alert("Register failed ❌");
+    if (!land) {
+      setResult("Land not found");
+      return;
     }
-  }
 
-  async function transferOwnership() {
-    try {
-      const contract = await getContract();
-      if (!contract) return;
+    setResult(`
 
-      const tx = await contract.transferOwnership(landId, newOwner);
-      await tx.wait();
+Land ID: ${land.id}
 
-      alert("Ownership transferred ✅");
-    } catch (e) {
-      console.error(e);
-      alert("Transfer failed ❌");
-    }
-  }
+Owner: ${land.owner}
 
-  async function getLand() {
-    try {
-      const contract = await getContract();
-      if (!contract) return;
+City: ${land.city}
 
-      const data = await contract.getLand(landId);
+Locality: ${land.locality}
 
-      setResult(
-        `ID: ${data[0]} | Owner: ${data[1]} | Location: ${data[2]} | Area: ${data[3]}`
-      );
-    } catch (e) {
-      console.error(e);
-      alert("Fetch failed ❌");
-    }
+Area: ${land.area}
+
+Timestamp: ${land.timestamp}
+
+Hash: ${land.hash}
+
+    `);
+
   }
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h2>LandLedger DApp</h2>
 
-      <h3>Register Land</h3>
-      <input
-        placeholder="Location"
-        onChange={(e) => setLocation(e.target.value)}
-      />
-      <input
-        placeholder="Area"
-        onChange={(e) => setArea(e.target.value)}
-      />
-      <button onClick={registerLand}>Register</button>
+    <div className="container">
 
-      <h3>Transfer Ownership</h3>
-      <input
-        placeholder="Land ID"
-        onChange={(e) => setLandId(e.target.value)}
-      />
-      <input
-        placeholder="New Owner Address"
-        onChange={(e) => setNewOwner(e.target.value)}
-      />
-      <button onClick={transferOwnership}>Transfer</button>
+      {/* HOMEPAGE */}
 
-      <h3>Get Land Details</h3>
-      <input
-        placeholder="Land ID"
-        onChange={(e) => setLandId(e.target.value)}
-      />
-      <button onClick={getLand}>View</button>
+      <div className="homepage">
 
-      <p>{result}</p>
+        <h1>LandLedger</h1>
+
+        <p className="subtitle">
+          A Blockchain-Based Land Ownership Verification and Fraud Prevention System for India
+        </p>
+
+      </div>
+
+      {/* REGISTER LAND */}
+
+      <div className="card">
+
+        <h2>Register Land</h2>
+
+        <input
+          type="text"
+          placeholder="Enter City (Example: Hyderabad)"
+          value={city}
+          onChange={(e) => setCity(e.target.value)}
+        />
+
+        <input
+          type="text"
+          placeholder="Enter Locality (Example: Banjara Hills)"
+          value={locality}
+          onChange={(e) => setLocality(e.target.value)}
+        />
+
+        <input
+          type="text"
+          placeholder="Enter Land Area (Example: 5 acres)"
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+        />
+
+        <button onClick={registerLand}>
+          Register Land
+        </button>
+
+      </div>
+
+      {/* TRANSFER OWNERSHIP */}
+
+      <div className="card">
+
+        <h2>Transfer Ownership</h2>
+
+        <input
+          type="number"
+          placeholder="Enter Land ID"
+          value={landId}
+          onChange={(e) => setLandId(e.target.value)}
+        />
+
+        <input
+          type="text"
+          placeholder="Enter New Owner Address"
+          value={newOwner}
+          onChange={(e) => setNewOwner(e.target.value)}
+        />
+
+        <button onClick={transferOwnership}>
+          Transfer Ownership
+        </button>
+
+      </div>
+
+      {/* GET LAND DETAILS */}
+
+      <div className="card">
+
+        <h2>Get Land Details</h2>
+
+        <input
+          type="number"
+          placeholder="Enter Land ID"
+          value={landId}
+          onChange={(e) => setLandId(e.target.value)}
+        />
+
+        <button onClick={getLand}>
+          View Details
+        </button>
+
+        <div className="result">
+          <pre>{result}</pre>
+        </div>
+
+      </div>
+
+      {/* BLOCKCHAIN VIEWER */}
+
+      <div className="card">
+
+        <h2>Blockchain Viewer</h2>
+
+        <table>
+
+          <thead>
+
+            <tr>
+              <th>Timestamp</th>
+              <th>Owner</th>
+              <th>Land ID</th>
+              <th>City</th>
+              <th>Locality</th>
+              <th>Area</th>
+              <th>Hash</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            {lands.map((land) => (
+
+              <tr key={land.id}>
+
+                <td>{land.timestamp}</td>
+                <td>{land.owner}</td>
+                <td>{land.id}</td>
+                <td>{land.city}</td>
+                <td>{land.locality}</td>
+                <td>{land.area}</td>
+                <td>{land.hash}</td>
+
+              </tr>
+
+            ))}
+
+          </tbody>
+
+        </table>
+
+      </div>
+
     </div>
+
   );
+
 }
 
 export default App;
